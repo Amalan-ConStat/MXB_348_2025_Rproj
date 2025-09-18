@@ -1,0 +1,223 @@
+---
+format: 
+  revealjs:
+    slide-number: true
+    show-slide-number: all
+editor: source
+---
+
+# R workflow management with Rproject and Rmd {.title-slide background-image="Figures/Background_Slide.jpg" background-size="30%" background-position="right bottom"}
+
+Amalan Mahendran
+
+## Why workflow management is important ?
+
+- Reproducibility has the potential to serve as a minimum standard for judging scientific claims when full independent replication of a analysis is not possible.
+
+![](Figures/Reproducibility_Spectrum.jpg)
+
+
+## R programming language
+
+- R is an open-source programming language that is popular among statisticians and data scientists.
+
+- The RStudio is an Integrated development environment (IDE) to write and run R code.
+
+- Rstudio coupled with Rmarkdown is a good combination for workflow management.
+
+---
+
+### Rstudio IDE
+
+![Fig 1: Rstudio layout](Figures/Rstudio.png){width=175%,height=120%}
+
+## Why Rstudio is useful for workflow management when writing R code?
+
+1.  Reproducibility: same code -> same results on any machine.
+2.  Portability: no hard‑coded paths; project is self‑contained.
+3.  Collaboration: predictable structure; easier code review/version control.
+4.  Traceability: decisions, code, and outputs live together.
+5.  Automation: one command builds the whole analysis/report.
+
+---
+
+### Reproducibility
+
+-   Make your code readible by you and others
+    1.  Writing cleaner R code means new file names and variables are descriptive and meaningful. Example : `Customer_data_age_var`
+    2.  Avoid predetermined names like `c` or `plot` or `p1` or `data`.
+    3.  Use spacing just as in the english language and use new lines if necessary. Example :
+
+```{r eval=FALSE,echo=TRUE}
+# Bad
+r1<-glm(conversions~age+season+weekday+hour+number_of_sessions,data=data1,family="poisson")  
+# Good
+model_results <- glm(conversions~age+season+weekday+hour+number_of_sessions,
+                     data = Customer_lifcycle_data,
+                     family = "poisson")
+```
+
+---
+
+### R code structure
+
+![Fig 2: Code structure](Figures/Code_Structure_1.png){width=175%}
+
+---
+
+### R code structure (continued)
+
+![Fig 3: Code structure (continued)](Figures/Code_Structure_2.png){width=175%}
+
+## Outsource your functions
+
+- Write your algorithms or functions in separate files.
+- Source the R file when you need to use the algorithm or function. 
+- Example : `source("outsourced_rmse.R")`
+
+## Pipe operator (%>% or |>)
+
+- Pipes are a common tool in the linux programming world that can be used to chain inputs and outputs of functions together.
+- In R there are two packages, namely `dplyr` and `magrittr` that enable general piping between all functions.
+- Goal : Solve comple problems by combining simple pieces
+
+## Example of Pipe operator
+
+```{r Example of Pipe operator, message=FALSE,echo=TRUE}
+library(dplyr)
+head(iris)
+iris %>%
+  group_by(Species) %>%
+  summarize(counts=n(),
+            pear_cor_SL_PL = cor(Sepal.Length,Petal.Length),
+            pear_cor_Sw_Pw = cor(Sepal.Width,Petal.Width))
+```
+
+---
+
+### Without using the pipe operator
+
+```{r Example without using pipe operator, message=FALSE,echo=TRUE}
+# Count per species
+counts <- aggregate(Sepal.Length ~ Species, data = iris, FUN = length)
+# Correlation Sepal.Length vs Petal.Length
+cor_SL_PL <- aggregate(cbind(Sepal.Length, Petal.Length) ~ Species, data = iris,
+                       FUN = function(x) x) # to group, not summarise
+cor_SL_PL <- by(iris, iris$Species,
+                function(sub) cor(sub$Sepal.Length, sub$Petal.Length))
+# Correlation Sepal.Width vs Petal.Width
+cor_Sw_Pw <- by(iris, iris$Species,
+                function(sub) cor(sub$Sepal.Width, sub$Petal.Width))
+# Combine into one data frame
+result <- data.frame(
+  Species = counts$Species, counts = counts$Sepal.Length,
+  pear_cor_SL_PL = as.vector(cor_SL_PL),
+  pear_cor_Sw_Pw = as.vector(cor_Sw_Pw)
+)
+result
+```
+
+
+## The tidyverse
+
+- A collection of R packages designed for data science, sharing common syntax, data structures, and philosophy.
+- Uses tidy data principles — each variable = a column, each observation = a row, each value = a cell. Encourages readable, expressive code using the pipe operator.
+- Benefits:
+  - Consistent function naming and argument style.
+  - Designed to work together seamlessly.
+  - Clear, chainable workflows for complex data analysis.
+  - Wide community adoption and learning resources.
+
+## Packages in tidyverse
+
+- `ggplot2` – data visualisation.
+- `dplyr` – data manipulation (filter, summarise, mutate, group).
+- `tidyr` – data tidying (pivot, separate, unite).
+- `readr` – reading flat files.
+- `purrr` – functional programming (iterating without loops).
+- `tibble` – modern data frames.
+- `stringr` – string manipulation.
+- `forcats` – factor handling.
+
+## Tidyverse workflow
+
+![](Figures/tidyverse_workflow.png)
+
+## More on writing clean code
+
+-   [Hadley Wickhams Style Guide](http://adv-r.had.co.nz/Style.html)
+-   [Google's R Style Guide](https://google.github.io/styleguide/Rguide.html)
+-   [Tidyverse style Guide](https://style.tidyverse.org/)
+-   R package [formatR](https://github.com/yihui/formatR) and [styler](https://styler.r-lib.org/index.html)
+
+## Portability : Group your code and functionalize
+
+1.  Project isolation `(code/data/outputs bundled)`
+2.  Relative paths `(no C:/Users/...)`
+3.  Single source of truth `(scripted analyses)`
+4.  Documented results `(executable reports)`
+5.  Deterministic environments `(same package versions)`
+
+## Using Rproject for portability
+
+1.  Project root: working directory set automatically.
+2.  Clean structure: `R/, data/, output/, figs/, reports/, scripts/`.
+3.  Relative paths by default: works seamlessly with [here::here()](https://cran.r-project.org/web/packages/here/index.html).
+4.  Per‑project settings: [.Rproj,](https://r4ds.had.co.nz/workflow-projects.html) [.Rprofile](https://cran.r-project.org/web/packages/rprofile/index.html), `.gitignore`.
+5.  Version control ready: initialise [Git](https://happygitwithr.com/) at the project level.
+
+## Example of portability
+
+![Fig 4: Rstudio project folder layout 1](Figures/portability.jpg)
+
+## Example of portability (continued)
+
+![Fig 5: Rstudio project folder layout 2](Figures/portability_2.jpg)
+
+## Rmarkdown to Embrace collaboration and automation
+
+1.  Literate analysis: code + narrative + results in one file.
+2.  Reproducible builds: rmarkdown::render() regenerates end‑to‑end.
+3.  Parametrisation: re‑run the same report for different inputs.
+4.  Caching & chunk control: speed + determinism (cache=TRUE, set.seed()).
+5.  Multi‑format output: HTML/PDF/Word from the same source.
+6.  For presentations with themes.
+
+## R Markdown essentials to show
+
+-   YAML header (title, output, params).
+-   Chunk options: echo, warning, message, fig.width/height, cache.
+-   knitr::opts_chunk\$set() in a setup chunk for global control.
+-   Project‑relative file I/O with here::here("data","file.csv").
+-   Reproducible tables/figures saved into figs/ or embedded.
+
+## Quarto: The Next Generation of R Markdown {.smaller}
+- Quarto is an open-source scientific and technical publishing system.
+- Successor to R Markdown — supports R, Python, Julia, and Observable JS.
+- Why it matters:
+  - Multi-language support in the same document.
+  - Unified authoring for reports, presentations, websites, books.
+  - Native support for modern formats: HTML, PDF, Word, Reveal.js slides, etc.
+  - Cross-language execution in one workflow.
+  - Better output customisation (themes, templates).
+  - Built-in Quarto Projects for multi-file documents. 
+
+## In conclusion
+
+By following a workflow management practices in R through Rproject, Rmarkdown and R packages we can conduct analysis that is :
+
+- Reproducible
+- Robust
+- Transparent
+- Reusable
+- Shareable
+
+## Reading material
+
+- [Primer on Reproducible Research in R: Enhancing Transparency and Scientific Rigor by Siraji MA and Rahman M.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10969410/)
+- [Reproducibility and literate programming in R by TJ McKinley](https://exeter-data-analytics.github.io/LitProg/index.html)
+- [Advanced R by Hadley Wickham](http://adv-r.had.co.nz/)
+- [Rstudio IDE User Guide](https://docs.posit.co/ide/user/)
+- [Sharing and organizing research products as R packages by Vuorre, M. and Crump, M.J.C.](https://link.springer.com/article/10.3758/s13428-020-01436-x)
+
+# Thank You !
